@@ -1,0 +1,736 @@
+    <!doctype html>
+    <html lang="en">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+        <title>Car price Predictor</title>
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+      </head>
+      <body>
+
+        <div class="">
+          <div class="row">
+<div class="card shadow-lg p-4 rounded-4 border-0">
+              <div class="card-header">
+                <div class="text-center py-4">
+  <h1 class="display-5 fw-bold">🚗 AI Car Price Predictor</h1>
+  <p class="lead">Get instant price estimation using Machine Learning</p>
+</div>
+                </div>
+              <div class ="card-body">
+<div class="row justify-content-center">
+  <div class="col-md-6">
+                <form method="post" action="/predict" accept-charset = "utf-8">
+
+                  <div class="col-10 form-group" style="text-align: center">
+                    <label><b>Select Company: </b></label>
+                    <select class="form-control form-select mb-3" id="company" name="company" required>
+
+
+                      {% for company in companies %}
+
+                        <option value="{{ company }}">{{company}}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div class="col-10 form-group" style="text-align: center">
+                    <label><b>Select Model: </b></label>
+                    <select class="form-control form-select mb-3" id="car_model" name="car_model" required>
+        <option value="">Select Model</option>
+    </select>
+                  </div>
+
+                  <div class="col-10 form-group" style="text-align: center">
+                    <label><b>Select Year of Purchase: </b></label>
+                    <select class="form-control form-select mb-3" id="year" name="year" required>
+                      {% for year in year %}
+
+                        <option value="{{ year }}">{{year}}</option>
+                      {% endfor %}
+
+
+                    </select>
+                  </div>
+
+                  <div class="col-10 form-group" style="text-align: center">
+                    <label><b>Select Fuel Type: </b></label>
+    <select class="form-control form-select mb-3" id="fuel_type" name="fuel_type" required>                  {% for i in fuel_type %}
+
+                        <option value="{{ i }}">{{i}}</option>
+                      {% endfor %}
+
+                    </select>
+                  </div>
+
+                  <div class="col-10 form-group" style="text-align: center">
+                    <label><b>Select Number of Kilometers travelled: </b></label>
+                    <input class="form-control mb-3" type="text" id="kms_driven" name="kms_driven" placeholder="Enter no. of Kilometers travelled">
+                  </div>
+
+
+                   <div class="col-10 form-group" style="text-align: center">
+<button class="btn btn-gradient w-100 py-2" id="predictBtn">
+  🚀 Predict Price
+</button>
+                   </div>
+
+
+                </form>
+      </div>
+          </div>
+                <br>
+
+                <div class="text-center mt-4">
+
+{% if prediction_text %}
+
+<div class="card shadow-lg border-0 p-4 rounded-4">
+
+    <h2 class="mb-4">🚗 Predicted Car Price</h2>
+
+    <div class="gauge-container">
+
+        <div class="gauge">
+
+            <div class="gauge-body">
+
+                <div class="gauge-fill"></div>
+
+                <div class="gauge-cover">
+                    ₹<span id="priceValue">{{ prediction_text }}</span>L
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <h3 class="price-status" id="priceStatus"></h3>
+
+</div>
+
+{% endif %}
+
+<!-- ================= SIMILAR CARS ================= -->
+
+<div class="card shadow-lg border-0 rounded-4 mt-4 p-4">
+
+    <h2 class="text-center mb-4">
+        🚘 Similar Cars
+    </h2>
+
+    <div class="row justify-content-center">
+
+        <div class="col-md-3">
+
+            <button class="btn btn-primary w-100"
+                    onclick="getSimilarCars()">
+
+                🔍 Find Similar Cars
+
+            </button>
+
+        </div>
+
+    </div>
+
+    <div class="row mt-4"
+         id="similarResults">
+
+    </div>
+
+</div>
+
+
+
+<!-- ================= COMPARE CARS ================= -->
+
+<div class="card shadow-lg border-0 rounded-4 mt-5 p-4">
+
+    <h2 class="text-center mb-4">
+        🚘 Compare Multiple Cars
+    </h2>
+
+    <div id="compareContainer">
+
+        <!-- Car Row -->
+
+        <div class="row compare-car mb-3">
+
+            <div class="col-md-3">
+                <select class="form-control company-select">
+                    {% for company in companies %}
+                    <option value="{{ company }}">
+                        {{ company }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <select class="form-control model-select">
+                    <option value="">Select Model</option>
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <input type="number"
+                       class="form-control year-input"
+                       placeholder="Year">
+            </div>
+
+            <div class="col-md-2">
+                <input type="number"
+                       class="form-control kms-input"
+                       placeholder="KMs">
+            </div>
+
+            <div class="col-md-2">
+                <select class="form-control fuel-select">
+
+                    {% for fuel in fuel_type %}
+                    <option value="{{ fuel }}">
+                        {{ fuel }}
+                    </option>
+                    {% endfor %}
+
+                </select>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="text-center mt-3">
+
+        <button class="btn btn-success"
+                onclick="addCompareCar()">
+
+            ➕ Add Car
+
+        </button>
+
+        <button class="btn btn-primary"
+                onclick="compareCars()">
+
+            🚀 Compare
+
+        </button>
+
+    </div>
+
+    <!-- Result Table -->
+
+    <div class="table-responsive">
+          <div id="compareResults" class="mt-4"></div>
+    </div>
+</div>
+
+</div>
+
+</div>
+
+              </div>
+
+
+            </div>
+          </div>
+        </div>
+        <script>
+document.querySelector("form").addEventListener("submit", function() {
+    let btn = document.getElementById("predictBtn");
+    btn.innerHTML = "⏳ Predicting...";
+    btn.disabled = true;
+});
+</script>
+    <script>
+        const companyModelMap = {{ company_model_dict | safe }};
+
+        function loadModels(company) {
+            let modelDropdown = document.getElementById("car_model");
+
+            modelDropdown.innerHTML = '<option value="">Select Model</option>';
+
+            if (companyModelMap[company]) {
+                companyModelMap[company].forEach(function (model) {
+                    let option = document.createElement("option");
+                    option.value = model;
+                    option.text = model;
+                    modelDropdown.appendChild(option);
+                });
+            }
+        }
+
+        document.getElementById("company").addEventListener("change", function () {
+            loadModels(this.value);
+        });
+
+        window.onload = function () {
+            loadModels(document.getElementById("company").value);
+        };
+    </script>
+<!--        <script>-->
+<!--        const companyModelMap = {{ company_model_dict | safe }};-->
+
+<!--        function loadModels(company) {-->
+<!--            let modelDropdown = document.getElementById("car_model");-->
+
+<!--            modelDropdown.innerHTML = '<option value="">Select Model</option>';-->
+
+<!--            if (companyModelMap[company]) {-->
+<!--                companyModelMap[company].forEach(function (model) {-->
+<!--                    let option = document.createElement("option");-->
+<!--                    option.value = model;-->
+<!--                    option.text = model;-->
+<!--                    modelDropdown.appendChild(option);-->
+<!--                });-->
+<!--            }-->
+<!--        }-->
+
+<!--        document.getElementById("company").addEventListener("change", function () {-->
+<!--            loadModels(this.value);-->
+<!--        });-->
+
+<!--        // ✅ LOAD MODELS ON PAGE LOAD-->
+<!--        window.onload = function () {-->
+<!--            let firstCompany = document.getElementById("company").value;-->
+<!--            loadModels(firstCompany);-->
+<!--        };-->
+<!--    </script>-->
+
+
+
+    <!-- ================= CHATBOT ================= -->
+
+<div class="container mt-5">
+  <div class="card shadow-lg border-0 rounded-4">
+
+    <div class="card-header bg-dark text-white text-center">
+      <h3>🤖 AI Car Assistant</h3>
+    </div>
+
+    <div class="card-body">
+
+      <div id="chatbox"
+           style="height:300px;
+                  overflow-y:auto;
+                  border:1px solid #ddd;
+                  padding:15px;
+                  border-radius:10px;
+                  background:#f8f9fa;">
+
+        <div class="mb-2">
+          <b>Bot:</b> Hello 👋 Ask me anything about cars.
+        </div>
+
+      </div>
+
+      <div class="input-group mt-3">
+
+        <input type="text"
+               id="userInput"
+               class="form-control"
+               placeholder="Ask something about cars...">
+
+        <button class="btn btn-primary"
+                onclick="sendMessage()">
+          Send
+        </button>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+<script>
+
+async function sendMessage() {
+
+    let input = document.getElementById("userInput");
+    let message = input.value;
+
+    if(message.trim() === "") return;
+
+    let chatbox = document.getElementById("chatbox");
+
+    // User message
+    chatbox.innerHTML += `
+        <div class="text-end mb-2">
+            <span class="badge bg-primary p-2">
+                ${message}
+            </span>
+        </div>
+    `;
+
+    input.value = "";
+
+    // Loading message
+    chatbox.innerHTML += `
+        <div id="loading" class="mb-2">
+            <b>Bot:</b> Typing...
+        </div>
+    `;
+
+    chatbox.scrollTop = chatbox.scrollHeight;
+
+    try {
+
+        const response = await fetch("/chat", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                message: message
+            })
+        });
+
+        const data = await response.json();
+
+        let loading = document.getElementById("loading");
+
+        if (loading) {
+            loading.remove();
+        }
+
+        // Bot response
+        chatbox.innerHTML += `
+            <div class="bot-message mb-2">
+                ${data.reply}
+            </div>
+        `;
+
+        chatbox.scrollTop = chatbox.scrollHeight;
+
+    } catch(error) {
+
+        chatbox.innerHTML += `
+            <div class="text-danger">
+                Error loading response
+            </div>
+        `;
+
+        console.log(error);
+    }
+}
+
+</script>
+
+<script>
+
+{% if prediction_text %}
+
+// Convert prediction to number
+let predictedPrice = parseFloat("{{ prediction_text }}");
+
+// Max gauge value
+let maxPrice = 20;
+
+// Calculate percentage
+let percent = predictedPrice / maxPrice;
+
+// Rotate gauge
+document.querySelector(".gauge-fill").style.transform =
+`rotate(${percent/2}turn)`;
+
+// Status label
+let status = "";
+
+if(predictedPrice < 5){
+    status = "🚗 Budget Car";
+}
+else if(predictedPrice < 12){
+    status = "🔥 Mid Range Car";
+}
+else{
+    status = "💎 Premium Car";
+}
+
+document.getElementById("priceStatus").innerText = status;
+
+{% endif %}
+
+
+
+</script>
+
+
+
+        <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js" integrity="sha384-I7E8VVD/ismYTF4hNIPjVp/Zjvgyol6VFvRkX/vR+Vc4jQkC+hVqc2pM8ODewa9r" crossorigin="anonymous"></script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.min.js" integrity="sha384-G/EV+4j2dNv+tEPo3++6LCgdCROaejBqfUeNjuKAiuXbjrxilcCdDz6ZAVfHWe1Y" crossorigin="anonymous"></script>
+
+
+        <script>
+
+function addCompareCar() {
+
+    let container =
+        document.getElementById("compareContainer");
+
+    let firstRow =
+        document.querySelector(".compare-car");
+
+    let newRow =
+        firstRow.cloneNode(true);
+
+    newRow.querySelector(".year-input").value = "";
+    newRow.querySelector(".kms-input").value = "";
+
+    container.appendChild(newRow);
+
+    initializeCompareDropdowns();
+}
+
+function initializeCompareDropdowns() {
+
+    document.querySelectorAll(".compare-car")
+        .forEach(row => {
+
+        let companySelect =
+            row.querySelector(".company-select");
+
+        let modelSelect =
+            row.querySelector(".model-select");
+
+        function loadModels(company) {
+
+            modelSelect.innerHTML =
+                '<option value="">Select Model</option>';
+
+            if(companyModelMap[company]) {
+
+                companyModelMap[company]
+                    .forEach(model => {
+
+                    let option =
+                        document.createElement("option");
+
+                    option.value = model;
+                    option.text = model;
+
+                    modelSelect.appendChild(option);
+                });
+            }
+        }
+
+        companySelect.addEventListener(
+            "change",
+            function() {
+
+                loadModels(this.value);
+            }
+        );
+
+        loadModels(companySelect.value);
+    });
+}
+
+initializeCompareDropdowns();
+
+async function compareCars() {
+
+    let rows =
+        document.querySelectorAll(".compare-car");
+
+    let cars = [];
+
+    rows.forEach(row => {
+
+        cars.push({
+
+            company:
+                row.querySelector(".company-select").value,
+
+            car_model:
+                row.querySelector(".model-select").value,
+
+            year:
+                row.querySelector(".year-input").value,
+
+            kms_driven:
+                row.querySelector(".kms-input").value,
+
+            fuel_type:
+                row.querySelector(".fuel-select").value
+        });
+    });
+
+    try {
+
+        const response = await fetch("/compare", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify(cars)
+        });
+
+        const data = await response.json();
+
+        let html = `
+
+        <table class="table table-bordered table-hover">
+
+            <thead class="table-dark">
+
+                <tr>
+
+                    <th>Company</th>
+                    <th>Model</th>
+                    <th>Year</th>
+                    <th>KMs</th>
+                    <th>Fuel</th>
+                    <th>Predicted Price</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+        `;
+
+        data.forEach(car => {
+
+            html += `
+
+            <tr>
+
+                <td>${car.company}</td>
+                <td>${car.car_model}</td>
+                <td>${car.year}</td>
+                <td>${car.kms_driven}</td>
+                <td>${car.fuel_type}</td>
+
+                <td class="fw-bold text-success">
+
+                    ₹ ${car.predicted_price} L
+
+                </td>
+
+            </tr>
+            `;
+        });
+
+        html += "</tbody></table>";
+
+        document.getElementById("compareResults")
+            .innerHTML = html;
+
+    }
+
+    catch(error) {
+
+        console.log(error);
+
+        alert("Error comparing cars");
+    }
+}
+
+</script>
+
+
+      <script>
+
+async function getSimilarCars() {
+
+    let company =
+        document.getElementById("company").value;
+
+    let fuel =
+        document.getElementById("fuel_type").value;
+
+    let price =
+        document.getElementById("priceValue")
+        ? document.getElementById("priceValue").innerText
+        : 5;  // fallback
+
+    try {
+
+        const response = await fetch("/similar_cars", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                company: company,
+                fuel_type: fuel,
+                price: price
+            })
+        });
+
+        const data = await response.json();
+
+        let html = "";
+
+        if(data.length === 0) {
+
+            html = `
+                <h4 class="text-center text-danger">
+                    No Similar Cars Found
+                </h4>
+            `;
+        }
+
+        data.forEach(car => {
+
+            html += `
+
+            <div class="col-md-4 mb-3">
+
+                <div class="card shadow border-0 rounded-4">
+
+                    <div class="card-body text-center">
+
+                        <h4 class="fw-bold text-primary">
+                            ${car.company}
+                        </h4>
+
+                        <p>
+                            ${car.name}
+                        </p>
+
+                        <h5 class="text-success">
+                            ₹ ${car.price} L
+                        </h5>
+
+                        <span class="badge bg-dark">
+                            ${car.fuel_type}
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+            `;
+        });
+
+        document.getElementById("similarResults")
+            .innerHTML = html;
+
+    }
+
+    catch(error) {
+
+        console.log(error);
+        alert("Error loading similar cars");
+    }
+}
+
+</script>
+
+
+
+      </body>
+    </html>
